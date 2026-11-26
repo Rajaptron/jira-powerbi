@@ -772,7 +772,7 @@ tr.rtm-feature td{background:var(--chip);font-weight:650}
 
 <div id="drawer" class="drawer hidden">
   <div class="drawer-head">
-    <div><b id="drTitle"></b><div class="sub" id="drSub"></div></div>
+    <div><b id="drTitle"></b></div>
     <div class="drawer-actions">
       <input id="drSearch" placeholder="Search these tickets…">
       <button type="button" id="drJql" title="Copy a Jira query (JQL) that opens exactly these tickets in Jira">Copy Jira query</button>
@@ -2464,9 +2464,8 @@ function drillRows(){
 }
 function renderDrill(){
   if(!drillState) return;
-  const rows = drillRows(), sp = rows.reduce((a,i)=>a+i.StoryPoints,0);
+  const rows = drillRows();
   $("drTitle").textContent = drillState.label;
-  $("drSub").textContent = `${rows.length} tickets · ${fmt(sp)} story points · ${filterSummary()}`;
   ticketTable($("drTable"), rows, drillSort, renderDrill);
 }
 function openDrill(criteria, label){
@@ -3035,14 +3034,14 @@ function rtmEvaluate(service){
 // How well each requirement is covered: your status (or one imported from your RTM), else covered when a story is linked.
 // How strong a story match must be to count as covering a requirement before you confirm it.
 const RTM_STRICT = {normal: {min: 0.2, label: "Normal"}, medium: {min: 0.3, label: "Stricter"}, strict: {min: 0.45, label: "Strictest"}};
-const COVERAGE = ["Fully covered", "Auto-matched", "Partially covered", "Gap", "Missed", "External dependency", "Out of scope"];
+const COVERAGE = ["Fully covered", "Auto-matched", "Partially covered", "Gap", "Missed", "Architectural NFR", "NFR validation", "External dependency", "Out of scope"];
 const COVERAGE_COLOR = {"Fully covered":"var(--b-done)", "Auto-matched":"#5cc8a0", "Partially covered":"#f5a524", "Gap":"#e5484d",
-  "Missed":"#e5484d", "External dependency":"#9ca3af", "Out of scope":"#6b7280"};
+  "Missed":"#e5484d", "Architectural NFR":"#7c8db5", "NFR validation":"#8b9dc3", "External dependency":"#9ca3af", "Out of scope":"#6b7280"};
 const COV_LABEL = {"Fully covered":"Covered", "Auto-matched":"Covered (auto-matched)", "Partially covered":"Partially covered", "Gap":"Not covered", "Missed":"Not covered",
-  "Drift":"Not covered (drift)", "External dependency":"External dependency", "Out of scope":"Out of scope"};
-const ASSESS_OPTIONS = ["Fully covered", "Partially covered", "Gap", "Drift", "External dependency", "Out of scope"];
+  "Drift":"Not covered (drift)", "Architectural NFR":"Architectural NFR", "NFR validation":"NFR validation", "External dependency":"External dependency", "Out of scope":"Out of scope"};
+const ASSESS_OPTIONS = ["Fully covered", "Partially covered", "Gap", "Drift", "Architectural NFR", "NFR validation", "External dependency", "Out of scope"];
 const GAPISH = new Set(["Gap", "Missed"]);
-const covGroup = c => ["Fully covered", "Auto-matched", "Partially covered"].includes(c) ? "covered" : ["External dependency", "Out of scope"].includes(c) ? "excluded" : "not";
+const covGroup = c => ["Fully covered", "Auto-matched", "Partially covered"].includes(c) ? "covered" : ["Architectural NFR", "NFR validation", "External dependency", "Out of scope"].includes(c) ? "excluded" : "not";
 const inScope = rows => rows.filter(x => covGroup(x.coverage) !== "excluded");
 const covered = rows => rows.filter(x => covGroup(x.coverage) === "covered").length;
 const coveragePill = c => `<span class="pill" style="background:${COVERAGE_COLOR[c]}">${esc(COV_LABEL[c] || c)}</span>`;
@@ -3142,7 +3141,7 @@ function renderRtmService(service){
   $("rtmBig").innerHTML = card("all", "PRD requirements", rows.length, `in ${e.features.length} PRD feature${e.features.length === 1 ? "" : "s"}`, "var(--accent)") +
     card("covered", "Covered", cov, `${share(cov, scoped.length)} have a user story${autoN ? ` · ${autoN} auto-matched (check them)` : ""}${part ? ` · ${part} only partially` : ""}`, COVERAGE_COLOR["Fully covered"]) +
     card("not", "Not covered", not, not ? "no user story yet — click to see them" : "every requirement has a user story", RED) +
-    (excl ? card("excluded", "Not counted", excl, "external dependency or out of scope", "#9ca3af") : "");
+    (excl ? card("excluded", "Not counted", excl, "architectural / NFR validation, external dependency or out of scope", "#9ca3af") : "");
 
   // Automatic story matching: how strict, and confirming the matches in one go.
   $("rtmAutoCtl").innerHTML = `<label class="sub" title="How closely a user story must match a requirement to count as covering it before you confirm it">Automatic matching ` +
