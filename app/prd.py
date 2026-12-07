@@ -459,7 +459,7 @@ def _checked(result):
 
 # ---------- importing a hand-made traceability matrix (Excel / CSV) ----------
 KEY_RE = re.compile(r"(?<![A-Za-z0-9-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w-])")
-ASSESSMENTS = [("Architectural NFR", r"architectural"), ("NFR validation", r"nfr validation"),
+ASSESSMENTS = [("Next phase", r"next phase|phase ?(2|ii|two)\b|future phase|later phase"), ("Architectural NFR", r"architectural"), ("NFR validation", r"nfr validation"),
                ("Out of scope", r"de-?scop|out of scope|not applicable|\bn/?a\b"), ("External dependency", r"external|dependenc"),
                ("Drift", r"drift"), ("Gap", r"gap|zero coverage|not covered|missing|no story"),
                ("Partially covered", r"partial"), ("Fully covered", r"fully|covered|complete|done|yes")]

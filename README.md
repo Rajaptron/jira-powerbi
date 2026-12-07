@@ -266,6 +266,10 @@ The **Traceability** tab traces PRD requirements to Jira tickets, one view per s
      requirement that is not covered, the closest stories are shown as *Possible match*: ✓ links it, × hides it.
    - **Status:** set *Partially covered*, *Not covered*, *External dependency* or *Out of scope* by hand when needed
      (external and out of scope are not counted).
+   - **Next phase:** for a phased delivery, set a requirement's status to *Next phase*, or click **⏭ next phase** on a
+     PRD feature to move all of its requirements (**↩ current phase** brings them back). Next-phase requirements get
+     their own card, column, PDF section and Excel sheet, and are left out of every % covered, so the percentages
+     reflect the current phase only. An imported RTM status saying "next phase" / "phase 2" maps to it.
    - **Comment:** click the comment box to say why (e.g. what is missing).
    Jira work that no requirement mentions (search, filters, refresh, column settings and so on) is simply not shown.
 4. **Already have a traceability matrix in Excel?** Click **Import RTM (Excel/CSV)** after adding the PRD. The app
@@ -301,6 +305,19 @@ Sample PRDs to try with the demo data are in `samples/`.
 The **Defect analysis** page (side menu) looks at defects — the ticket types listed in Settings → Roles (*Bug* by
 default) — for every filter at the top and a **Defects created in** period. The Ticket type filter applies to defects and
 stories separately, so ticking only *Story* still keeps the defects of those stories:
+
+- **Defect report** — the simple view, for every defect whatever date it was created:
+  a one-line verdict, then **Total raised / Closed / Open now**, **open defects by priority** (each broken down the way
+  you group them), a **grouping × priority** table and a **Fix first** list (urgent defects that are blocked,
+  unassigned, reopened, not started or old).
+  - **Filters** (apply to the whole report): Service, Priority, Assignee, Logged by, Created from / to. They show as
+    chips; × removes one, **✕ Clear all** removes all.
+  - **⚙ Report settings** (nothing is fixed; remembered in this browser): group by Stage / Jira status / Board bucket
+    / Service / Assignee; which priorities count as urgent (built from your Jira priorities); when a defect counts
+    as old; the raised-vs-closed period; how many rows the Fix first list shows.
+  - **Show details** opens the Jira status × priority heatmap and the full list of open defects, with extra filters
+    (Jira status, Severity, Age, Search), sorting and **⬇ CSV**.
+  - Click the header to fold the panel (it then shows just the open count per priority); the browser remembers it.
 
 - **Numbers:** defects, still open, reopened, defects per story point, stories with defects, stories sent back to
   development, and defects not linked to any story.

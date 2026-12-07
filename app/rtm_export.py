@@ -12,8 +12,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 NAVY = "1F3A8A"
-FILL = {"covered": "D1FADF", "partial": "FEF0C7", "not": "FEE4E2", "excluded": "EAECF0"}
-INK = {"covered": "05603A", "partial": "93370D", "not": "B42318", "excluded": "475467"}
+FILL = {"covered": "D1FADF", "partial": "FEF0C7", "not": "FEE4E2", "next": "F1E6FB", "excluded": "EAECF0"}
+INK = {"covered": "05603A", "partial": "93370D", "not": "B42318", "next": "6E2DA8", "excluded": "475467"}
 HEAD_FILL, HEAD_FONT = PatternFill("solid", fgColor=NAVY), Font(bold=True, color="FFFFFF")
 _side = Side(style="thin", color="D0D5DD")
 BORDER = Border(left=_side, right=_side, top=_side, bottom=_side)
@@ -47,9 +47,15 @@ def _fit_height(ws, row, widths):
     ws.row_dimensions[row].height = min(15 * lines + 3, 400)
 
 
+def _in_scope(t):
+    # Current scope: next-phase and not-counted requirements are left out of every percentage.
+    return t["reqs"] - t["excluded"] - t.get("next", 0)
+
+
 def _counts(t):
-    in_scope = t["reqs"] - t["excluded"]
-    return [t["covered"] - t["partial"], t["partial"], t["not"], t["excluded"], (t["covered"] / in_scope) if in_scope else 0]
+    in_scope = _in_scope(t)
+    return [in_scope, t["covered"] - t["partial"], t["partial"], t["not"], t.get("next", 0), t["excluded"],
+            (t["covered"] / in_scope) if in_scope else 0]
 
 
 def _summary(ws, rep):
@@ -59,9 +65,9 @@ def _summary(ws, rep):
     ws["A1"].font = Font(bold=True, size=16, color=NAVY)
     ws["A2"] = "Generated %s" % rep["generated"]
     ws["A2"].font = Font(italic=True, color="667085")
-    cols = ["PRD feature", "Jira feature", "User stories", "Requirements", "Covered", "Partially covered",
-            "Not covered", "Not counted", "% covered"]
-    widths = [38, 44, 12, 14, 11, 11, 12, 12, 11]
+    cols = ["PRD feature", "Jira feature", "User stories", "Requirements", "In current scope", "Covered", "Partially covered",
+            "Not covered", "Next phase", "Not counted", "% covered (current scope)"]
+    widths = [38, 44, 12, 14, 12, 11, 11, 12, 11, 12, 13]
     _widths(ws, widths)
     r = 4
     for s in rep["services"]:
@@ -77,10 +83,11 @@ def _summary(ws, rep):
             ws.cell(row=r, column=1, value="Story links imported from %s" % s["rtm_file"]).font = MUTED
         # Headline numbers.
         r += 2
-        full, part, gap, excl, pct = _counts(t)
-        for c, (label, value, key) in enumerate([("PRD requirements", t["reqs"], None), ("Covered", t["covered"], "covered"),
-                                                 ("Not covered", t["not"], "not"), ("% covered", pct, None)]):
-            col = [1, 2, 4, 5][c]
+        scope, full, part, gap, nxt, excl, pct = _counts(t)
+        heads = [("Requirements in current scope", scope, None), ("Covered", t["covered"], "covered"),
+                 ("Not covered", t["not"], "not"), ("% covered", pct, None)] + ([("Next phase", nxt, "next")] if nxt else [])
+        for c, (label, value, key) in enumerate(heads):
+            col = [1, 2, 4, 6, 8][c]
             lab = ws.cell(row=r, column=col, value=label)
             lab.font = Font(bold=True, color="475467")
             val = ws.cell(row=r + 1, column=col, value=value)
@@ -89,9 +96,10 @@ def _summary(ws, rep):
                 val.number_format = "0%"
             val.alignment = Alignment(horizontal="left")
         ws.row_dimensions[r + 1].height = 26
-        if part or excl:
-            notes = (["%d of the covered requirements %s only partially covered." % (part, "is" if part == 1 else "are")] if part else []) + \
-                    (["%d %s not counted (external dependency or out of scope)." % (excl, "requirement is" if excl == 1 else "requirements are")] if excl else [])
+        notes = (["%d of the covered requirements %s only partially covered." % (part, "is" if part == 1 else "are")] if part else []) + \
+                (["%d %s not counted (external dependency or out of scope)." % (excl, "requirement is" if excl == 1 else "requirements are")] if excl else []) + \
+                (["%d of %d PRD requirements %s planned for the next phase and not counted in the %% covered." % (nxt, t["reqs"], "is" if nxt == 1 else "are")] if nxt else [])
+        if notes:
             ws.cell(row=r + 2, column=1, value=" ".join(notes)).font = MUTED
         r += 4
         # Per PRD feature.
@@ -104,9 +112,11 @@ def _summary(ws, rep):
                 cell.border, cell.alignment = BORDER, WRAP
                 if f["name"] == "Total":
                     cell.font, cell.fill = Font(bold=True), PatternFill("solid", fgColor="F2F4F7")
-            ws.cell(row=r, column=9).number_format = "0%"
+            ws.cell(row=r, column=11).number_format = "0%"
             if f["not"]:
-                ws.cell(row=r, column=7).fill, ws.cell(row=r, column=7).font = _fill("not"), Font(bold=True, color=INK["not"])
+                ws.cell(row=r, column=8).fill, ws.cell(row=r, column=8).font = _fill("not"), Font(bold=True, color=INK["not"])
+            if f.get("next"):
+                ws.cell(row=r, column=9).fill, ws.cell(row=r, column=9).font = _fill("next"), Font(bold=True, color=INK["next"])
             if not f["jira"] and f["name"] != "Total":
                 ws.cell(row=r, column=2).font = Font(italic=True, color=INK["not"])
             _fit_height(ws, r, widths)
@@ -159,6 +169,8 @@ def rtm_workbook(report):
     _summary(wb.active, report)
     _matrix(wb.create_sheet("Traceability"), report)
     _matrix(wb.create_sheet("Not covered"), report, only={"not"})
+    if any(x["group"] == "next" for s in report["services"] for x in s["rows"]):
+        _matrix(wb.create_sheet("Next phase"), report, only={"next"})
     for ws in wb.worksheets:
         _page_setup(ws)
     out = BytesIO()
